@@ -1,0 +1,17 @@
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\Lab06_1.fMain.resources
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.csproj.GenerateResource.cache
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.AssemblyInfoInputs.cache
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.AssemblyInfo.cs
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.csproj.CoreCompileInputs.cache
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\bin\Debug\net9.0-windows\lab06_1.exe
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\bin\Debug\net9.0-windows\lab06_1.deps.json
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\bin\Debug\net9.0-windows\lab06_1.runtimeconfig.json
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\bin\Debug\net9.0-windows\lab06_1.dll
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\bin\Debug\net9.0-windows\lab06_1.pdb
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.dll
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\refint\lab06_1.dll
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.pdb
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.genruntimeconfig.cache
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\ref\lab06_1.dll
+C:\Users\andry\OneDrive\Рабочий стол\Лаби коледж\Обʼєктно-орієнтоване програмування (Юхта О.А.)\lab06_1\lab06_1\obj\Debug\net9.0-windows\lab06_1.Properties.Resources.resources
