@@ -10,7 +10,7 @@
 Застосувати знання роботи з NoSQL базами даних для створення повноцінного вебзастосунку, навчитися проєктувати документні схеми для реальних предметних областей, опанувати інтеграцію MongoDB з клієнтськими вебтехнологіями, розвинути навички аналізу та оптимізації продуктивності документо-орієнтованих систем.
 
 ---
-## Хід роботи (Рівень 1)
+## Хід роботи 
 
 ### 1. Проєктування та створення колекцій з валідацією схеми і індексами
 
@@ -243,8 +243,303 @@ db.posts.aggregate([
 №4
 <img width="497" height="772" alt="image" src="https://github.com/user-attachments/assets/db901b0f-a96b-4914-aac6-b5708567f84d" />
 
-тут поки кінець завтра буде наступне
+### 5. Статистика переглядів, рейтинг (лайки) та модерація коментарів
+
+Реалізовано атомарне оновлення лічильників переглядів (`statistics.views`) і лайків (`statistics.likes`) за допомогою оператора `$inc`.
+
+Виконано оновлення статусу коментаря у вбудованому масиві `comments` (`pending` → `approved`) із використанням позиційного оператора `$`.
+
+```JavaScript
+// 1. Інкрементація переглядів і лайків для першого поста
+const post = db.posts.findOne();
+db.posts.updateOne(
+  { _id: post._id },
+  { $inc: { "statistics.views": 1, "statistics.likes": 1 } }
+);
+db.posts.findOne({ _id: post._id }, { title: 1, statistics: 1, _id: 0 });
+
+// 2. Модерація коментаря (переводимо статус "pending" -> "approved")
+db.posts.updateOne(
+  { _id: post._id, "comments.status": "pending" },
+  { $set: { "comments.$.status": "approved" } }
+);
+```
+
+<img width="424" height="124" alt="image" src="https://github.com/user-attachments/assets/8b73aed4-2115-4669-8dd0-0d154733b0d9" />
+
+<img width="226" height="116" alt="image" src="https://github.com/user-attachments/assets/3dba0270-a7df-469a-8c19-9606f4823b8f" />
+
+### 6. Порівняльний аналіз документної (MongoDB) та реляційної (PostgreSQL) моделей
+
+Для блог-системи реляційна модель (PostgreSQL) вимагає нормалізації даних у кілька пов'язаних таблиць (`users`, `categories`, `posts`, `tags`, `post_tags`, `comments`) та використання `JOIN` для отримання повної інформації про статтю, її автора й коментарі.
+
+Документна модель (MongoDB) дозволяє зберігати тісно пов'язані дані (наприклад, теги, метадані статистики та вбудовані коментарі) безпосередньо в документі колекції `posts`, що спрощує читання типових вибірок і зменшує кількість з'єднань, але вимагає продуманої стратегії оновлення дубльованих полів та валідації через `$jsonSchema`.
+
+| Критерій | PostgreSQL (реляційна) | MongoDB (документна) |
+| :--- | :--- | :--- |
+| Структура даних | Таблиці, рядки, жорстка схема (`FOREIGN KEY`, `CHECK`) | Колекції, BSON-документи, гнучка схема + `$jsonSchema` |
+| Зв'язки та вибірки | `JOIN` між таблицями (`posts`, `users`, `categories`, `comments`) | Вбудовані об'єкти/масиви + `$lookup` за потреби |
+| Читання та агрегація | SQL-запити, `GROUP BY`, віконні функції | `find()`, індекси (зокрема складені та `text`), `aggregate()` (`$facet`, `$unwind`, `$group`) |
+| Масштабування й цілісність | Строгі ACID-транзакції, вертикальне/реплікаційне масштабування | Атомарність на рівні документа, транзакції, реплікація та шардинг |
+
+### 7. Версіонування постів з історією редагувань
+
+У колекції `posts` реалізовано збереження історії змін документа у масиві `revisions` (фіксація попередньої версії заголовка, тексту, причини редагування та мітки часу `edited_at`) з одночасним оновленням актуального заголовка та `updated_at`.
+
+```JavaScript
+const targetPost = db.posts.findOne();
+
+db.posts.updateOne(
+  { _id: targetPost._id },
+  {
+    $push: {
+      revisions: {
+        version: 1,
+        title: targetPost.title,
+        content: targetPost.content,
+        edited_at: new Date(),
+        reason: "Збереження початкової версії перед редагуванням"
+      }
+    },
+    $set: {
+      title: `${targetPost.title} (оновлено)`,
+      updated_at: new Date()
+    }
+  }
+);
+
+db.posts.findOne(
+  { _id: targetPost._id },
+  { title: 1, updated_at: 1, revisions: 1, _id: 0 }
+);
+```
+
+<img width="1240" height="244" alt="image" src="https://github.com/user-attachments/assets/5646d2c0-83f4-45de-944f-9ef4c83c87c2" />
+
+### 8. Вкладені коментарі (відповіді на коментарі)
+
+Реалізовано підтримку відповідей на коментарі безпосередньо в документі статті через вкладений масив `replies` усередині елемента `comments` із використанням позиційного оператора `$` та `$push`.
+
+```JavaScript
+const postWithComments = db.posts.findOne({ "comments.0": { $exists: true } });
+const targetCommentId = postWithComments.comments[0].comment_id;
+
+db.posts.updateOne(
+  { _id: postWithComments._id, "comments.comment_id": targetCommentId },
+  {
+    $push: {
+      "comments.$.replies": {
+        reply_id: new ObjectId(),
+        author: "user2",
+        text: "Підтримую думку, чудово розібрано!",
+        created_at: new Date()
+      }
+    }
+  }
+);
+
+db.posts.findOne(
+  { _id: postWithComments._id },
+  { title: 1, comments: { $slice: 1 }, _id: 0 }
+);
+```
+
+<img width="643" height="458" alt="image" src="https://github.com/user-attachments/assets/f44f0c4e-81a9-4af2-a80b-e59250932aab" />
+
+### 9. Геолокація постів та геопросторовий пошук
+
+Додано геопросторове поле `location` у форматі GeoJSON (`Point`), створено індекс `2dsphere` та реалізовано пошук публікацій поблизу заданих координат через агрегаційний етап `$geoNear` із розрахунком відстані.
+
+<img width="528" height="118" alt="image" src="https://github.com/user-attachments/assets/6ed1ce5f-fc10-4bca-998f-c7efa3009ceb" />
+
+```JavaScript
+db.posts.createIndex({ location: "2dsphere" });
+
+const geoPost = db.posts.findOne();
+db.posts.updateOne(
+  { _id: geoPost._id },
+  {
+    $set: {
+      location: {
+        type: "Point",
+        coordinates: [25.3254, 50.7472]
+      }
+    }
+  }
+);
+
+db.posts.aggregate([
+  {
+    $geoNear: {
+      near: { type: "Point", coordinates: [25.3254, 50.7472] },
+      distanceField: "distance_m",
+      maxDistance: 5000,
+      spherical: true
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      title: 1,
+      distance_m: { $round: ["$distance_m", 1] },
+      location: 1
+    }
+  }
+]).toArray();
+```
+
+### 10. Система сповіщень авторів про нові коментарі
+
+Реалізовано окрему колекцію `notifications` для зберігання сповіщень авторам статей про появу нових коментарів із фіксацією отримувача, ідентифікаторів поста й коментаря, тексту повідомлення, статусу прочитання (`is_read`) та дати створення.
+
+<img width="929" height="141" alt="image" src="https://github.com/user-attachments/assets/221a12b6-0550-46f2-8e45-472da9044d9e" />
+
+```JavaScript
+const commentedPost = db.posts.findOne({ "comments.0": { $exists: true } });
+const lastComment = commentedPost.comments[commentedPost.comments.length - 1];
+
+db.notifications.insertOne({
+  recipient_user_id: commentedPost.author.user_id,
+  recipient_username: commentedPost.author.username,
+  type: "new_comment",
+  post_id: commentedPost._id,
+  post_title: commentedPost.title,
+  comment_id: lastComment.comment_id,
+  from_username: lastComment.author.username,
+  message: `Користувач ${lastComment.author.username} залишив новий коментар до статті "${commentedPost.title}"`,
+  is_read: false,
+  created_at: new Date()
+});
+
+db.notifications.find(
+  { recipient_username: commentedPost.author.username },
+  { _id: 0, recipient_username: 1, type: 1, message: 1, is_read: 1 }
+).toArray();
+```
+
+### 11. Кешування популярних запитів та TTL-індекс
+
+Реалізовано кешування результатів популярних запитів (топ публікацій за переглядами) в окремій колекції `query_cache` через `updateOne` з `upsert: true` та налаштовано TTL-індекс по полю `expires_at` для автоматичного очищення прострочених записів.
+
+<img width="475" height="1090" alt="image" src="https://github.com/user-attachments/assets/d10e06e3-203e-4d67-ae8e-e187096432e4" />
 
 
+```JavaScript
+db.query_cache.createIndex({ expires_at: 1 }, { expireAfterSeconds: 0 });
+
+const popularPosts = db.posts
+  .find({ status: "published" }, { _id: 1, title: 1, "statistics.views": 1, "statistics.likes": 1 })
+  .sort({ "statistics.views": -1 })
+  .limit(5)
+  .toArray();
+
+db.query_cache.updateOne(
+  { cache_key: "top_posts_by_views" },
+  {
+    $set: {
+      cache_key: "top_posts_by_views",
+      data: popularPosts,
+      cached_at: new Date(),
+      expires_at: new Date(Date.now() + 15 * 60 * 1000)
+    }
+  },
+  { upsert: true }
+);
+
+db.query_cache.findOne({ cache_key: "top_posts_by_views" }, { _id: 0, cache_key: 1, cached_at: 1, expires_at: 1, data: 1 });
+```
+
+### 12. Аналітична збірка метрик для панелі статистики
+
+Реалізовано багатогілковий агрегаційний запит через `$facet` для одночасного розрахунку показників за статусами статей, популярністю категорій і розподілом коментарів за статусами модерації (`pending`, `approved`, `rejected`).
+
+<img width="511" height="367" alt="image" src="https://github.com/user-attachments/assets/6bb70666-81f2-4e61-9524-190bf3109b00" />
+
+
+```JavaScript
+db.posts.aggregate([
+  {
+    $facet: {
+      by_status: [
+        { $group: { _id: "$status", count: { $sum: 1 }, views: { $sum: "$statistics.views" } } },
+        { $sort: { count: -1 } }
+      ],
+      by_category: [
+        { $group: { _id: "$category.name", posts: { $sum: 1 }, likes: { $sum: "$statistics.likes" } } },
+        { $sort: { posts: -1 } },
+        { $limit: 5 }
+      ],
+      comments_moderation: [
+        { $unwind: "$comments" },
+        { $group: { _id: "$comments.status", total: { $sum: 1 } } },
+        { $sort: { total: -1 } }
+      ]
+    }
+  }
+]).toArray();
+```
+
+### 13. Аналіз продуктивності запитів (`explain`) та масове оновлення документів
+
+За допомогою методу `explain("executionStats")` перевірено план виконання запиту та ефективність використання індексів, а також виконано масове оновлення документів через `updateMany` з подальшим підрахунком через `countDocuments`.
+
+<img width="451" height="915" alt="image" src="https://github.com/user-attachments/assets/97b60a5c-cd19-46da-94fc-b37950943df2" />
+
+<img width="750" height="192" alt="image" src="https://github.com/user-attachments/assets/bc74e267-dfba-49a3-9f09-ef592249dee8" />
+
+```JavaScript
+// 1. Перевірка використання індексу та статистики виконання запиту
+db.posts.find({ status: "published" }).sort({ created_at: -1 }).limit(10).explain("executionStats");
+
+// 2. Масове оновлення: позначаємо старі чернетки або додаємо мітку перевірки модерації
+db.posts.updateMany(
+  { "comments.status": "pending" },
+  { $set: { moderation_checked: true } }
+);
+
+db.posts.countDocuments({ moderation_checked: true });
+```
+
+### 14. Зв'язування даних між колекціями за допомогою `$lookup`
+
+Реалізовано об'єднання документів колекції `posts` із колекцією `users` через агрегаційний оператор `$lookup` для отримання розширеної інформації про автора публікації без дублювання зайвих полів.
+
+```JavaScript
+db.posts.aggregate([
+  { $limit: 3 },
+  {
+    $lookup: {
+      from: "users",
+      localField: "author.user_id",
+      foreignField: "_id",
+      as: "author_profile"
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      title: 1,
+      author_username: "$author.username",
+      author_profile: { $arrayElemAt: ["$author_profile", 0] }
+    }
+  }
+]).toArray();
+```
+
+F1
+<img width="651" height="483" alt="image" src="https://github.com/user-attachments/assets/206f089c-f094-4ccd-8b25-93ea2f2fa419" />
+
+F2
+<img width="649" height="508" alt="image" src="https://github.com/user-attachments/assets/65b11f6c-d3ec-4c3c-8a48-18a05a560111" />
+
+F3
+<img width="663" height="504" alt="image" src="https://github.com/user-attachments/assets/ac0eb7eb-ae80-4288-9847-9268b4bef5ff" />
+
+
+## Висновки
+
+У ході виконання лабораторної роботи №7 спроєктовано та реалізовано документну базу даних `blog_system` у MongoDB (`users`, `posts`, `categories`) із валідацією схеми через `$jsonSchema` та наповнено її тестовими даними (20 користувачів, 10 категорій, 80 постів і 553 коментарі).
+
+Опрацьовано агрегаційні конвеєри для аналітики (топ авторів, популярні категорії, статистика коментарів), налаштовано індекси (унікальні, складені, масивні та повнотекстовий), реалізовано пошук за тегами, текстовий пошук, пагінацію через `$facet`, оновлення лічильників і модерацію коментарів, а також виконано порівняльний аналіз із реляційним підходом.
 
 
